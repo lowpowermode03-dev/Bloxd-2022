@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.vite/
+*.log
+.DS_Store
+
+# unzipped copy of the archived site (derived from the tracked .zip)
+archive/
+
+# headless-browser test output
+screenshots/

@@ -1,0 +1,29 @@
+{
+  "name": "bloxd-2022",
+  "version": "1.0.0",
+  "private": true,
+  "description": "BloxdHop (2022) rebuilt on noa-engine + Babylon.js, using bloxdy/texture-packs",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "textures": "node scripts/fetch-textures.mjs",
+    "test": "node scripts/test-worldgen.mjs",
+    "test:browser": "node scripts/smoke-test.mjs && node scripts/draglook-test.mjs && node scripts/features-test.mjs",
+    "shots": "node scripts/tour.mjs && node scripts/materials-shot.mjs",
+    "test:features": "node scripts/features-test.mjs",
+    "shots:landing": "node scripts/landing-shots.mjs"
+  },
+  "dependencies": {
+    "@babylonjs/core": "^6.1.0",
+    "colyseus.js": "^0.16.22",
+    "nipplejs": "^1.0.4",
+    "noa-engine": "^0.33.0"
+  },
+  "devDependencies": {
+    "@sparticuz/chromium": "^158.0.0",
+    "playwright-core": "^1.49.0",
+    "vite": "^5.4.0"
+  }
+}

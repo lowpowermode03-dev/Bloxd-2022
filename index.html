@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <link rel="icon" href="favicon.ico">
+    <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+    <meta name="theme-color" content="#000000">
+    <meta name="description" content="BloxdHop (2022) rebuilt on noa-engine + Babylon.js">
+    <title>BloxdHop</title>
+    <!-- Stylesheet recycled from the archived 2022 client -->
+    <link rel="stylesheet" href="static/css/bloxd-2022.css">
+    <link rel="stylesheet" href="src/style.css">
+</head>
+
+<body>
+    <!-- noa renders into this container -->
+    <div id="noa-container" tabindex="1"></div>
+
+    <!-- ============================ HUD ============================ -->
+    <div id="hud" class="hidden">
+        <div id="underwater"></div>
+        <div id="crosshair"></div>
+
+        <div id="topLeft" class="SmallTextLight">
+            <div id="coords"></div>
+            <div id="debugInfo" class="hidden"></div>
+        </div>
+
+        <div id="viewBadge" class="SmallTextLight"></div>
+        <div id="fpsBox" class="hidden"></div>
+
+        <div id="nametags"></div>
+
+        <div id="objectiveBox" class="hidden">
+            <div id="objectiveTitle" class="SmallTextBold"></div>
+            <div id="objectiveText" class="SmallTextLight"></div>
+            <div id="objectiveStats" class="SmallTextLight"></div>
+        </div>
+
+        <div id="chatBox" class="hidden">
+            <div id="chatLog"></div>
+            <input id="chatInput" class="TextInput SmallTextBold" maxlength="120"
+                placeholder="Message..." autocomplete="off" spellcheck="false">
+        </div>
+
+        <div id="playerListBox" class="hidden">
+            <div class="PlayerListTitle SmallTextBold">Players</div>
+            <div id="playerListBody"></div>
+        </div>
+
+        <div id="netBadge" class="SmallTextLight hidden"></div>
+
+        <div id="messageArea"></div>
+        <div id="heldName" class="SmallTextBold"></div>
+
+        <div id="hotbar"></div>
+
+        <div id="dragLookHint" class="SmallTextLight hidden">Drag to look &middot; click to break</div>
+
+        <div id="controlsHint" class="SmallTextLight">
+            <span><b>Tab</b> Blocks</span>
+            <span><b>Esc</b> Menu</span>
+            <span><b>F</b> Fly</span>
+        </div>
+    </div>
+
+    <!-- ==================== Start / launcher ======================= -->
+    <!-- The only screen that is not from the archive: a Start gate that unlocks
+         audio and warms the texture pack before the real home page appears. -->
+    <div id="startScreen" class="WholeAppWrapper">
+        <div class="BackgroundClip">
+            <img class="Background" src="textures/landing_page/parkour/big-house-snip.jpg" alt="">
+        </div>
+        <div>
+            <div class="CenteredDiv">
+                <div class="Title FullyFancyText StartTitle">BloxdHop</div>
+                <div class="StartTagline SmallTextLight">The 2022 client &middot; rebuilt on noa + Babylon.js</div>
+                <div class="NewButton GoldButton StartButton" id="startButton">
+                    <div class="ButtonBottomBorder"></div>
+                    <div class="ButtonTopBorder"></div>
+                    <div class="MainButtonBody">Start</div>
+                </div>
+                <div class="StartHint SmallTextLight" id="startHint">Opens the Bloxd home page</div>
+            </div>
+        </div>
+        <div class="HomeScreenBottomRight">
+            <a class="partnersAndCredits SmallTextLight" id="startCreditsLink" href="#">Partners &amp; Credits</a>
+        </div>
+    </div>
+
+    <!-- ======================= Home screen ========================= -->
+    <!-- Structure, class names and copy recovered from the archived client:
+         archive/bloxdhop.io/index.html + main.82e0f66b.js (HomeScreen / We / Xe /
+         $e / et components). Ads and the cookie banner are left out. -->
+    <div id="root" class="hidden">
+        <div class="WholeAppWrapper" id="homeScreen">
+            <div class="BackgroundClip">
+                <img class="Background" id="homeBackground"
+                    src="textures/landing_page/parkour/big-house-snip.jpg" alt="">
+                <img class="Background BackgroundFade" id="homeBackgroundNext" alt="">
+            </div>
+            <div>
+                <div class="CenteredDiv">
+                    <div class="Title FullyFancyText">BloxdHop</div>
+                    <input class="TextInput SmallTextBold EnterName EnterNameAnimClass" id="nameInput"
+                        placeholder="Your Name" type="text" autocomplete="off" spellcheck="false" maxlength="16"
+                        value="">
+                    <div class="EnterNameError hidden" id="nameError">Enter a name with 4 or more characters</div>
+                    <div class="ChooseGameWrapper" id="chooseGameWrapper"></div>
+                    <div class="PlayAndLobbyWrapper" id="playAndLobbyWrapper">
+                        <div class="NewButton GoldButton PlayButton" id="playButton">
+                            <div class="ButtonBottomBorder"></div>
+                            <div class="ButtonTopBorder"></div>
+                            <div class="MainButtonBody">Play</div>
+                        </div>
+                        <div class="NewButton BlueButton LobbyButton" id="lobbyButton">
+                            <div class="ButtonBottomBorder"></div>
+                            <div class="ButtonTopBorder"></div>
+                            <div class="MainButtonBody">Lobby</div>
+                        </div>
+                    </div>
+                    <div class="PlayButtonLoadingText SmallTextBold hidden" id="playLoadingText">Loading game...</div>
+                    <div class="HomeLinksRow SmallTextLight">
+                        <span class="HomeLink" id="homeWorldsButton">Worlds</span>
+                        <span class="HomeLinkSep">&middot;</span>
+                        <span class="HomeLink" id="homeOptionsButton">Options</span>
+                        <span class="HomeLinkSep">&middot;</span>
+                        <span class="HomeLink" id="homeMultiplayerButton">Multiplayer</span>
+                    </div>
+                    <div class="HomePackLine SmallTextLight" id="homePackLine"></div>
+                </div>
+            </div>
+            <div class="HomeScreenBottomRight">
+                <a class="CrazygamesLink SmallTextLight" href="https://www.crazygames.com/c/io" target="_blank"
+                    rel="noreferrer">CrazyGames</a>
+                <a class="partnersAndCredits SmallTextLight" id="creditsLink" href="#">Partners &amp; Credits</a>
+                <a class="DiscordButtonDiv" href="https://discord.gg/vwMp5y25RX" target="_blank" rel="noreferrer"
+                    title="Bloxd Discord">
+                    <div class="DiscordButton"></div>
+                </a>
+            </div>
+            <div class="LoginDiv">
+                <button class="LoginButton" id="loginButton" type="button">Login</button>
+            </div>
+            <div class="TopRightElements" style="z-index:1">
+                <div class="TopRightIcons">
+                    <div class="TopRightIcon" id="soundToggle" title="Sound on/off">
+                        <div style="padding:0 20px 10px">
+                            <span class="FaIcon SoundIcon ScaleOnHover SmallTextBold" id="soundIcon">&#xf027;</span>
+                        </div>
+                    </div>
+                    <div class="TopRightIcon" id="fullscreenToggle" title="Fullscreen">
+                        <div class="MusicIconHoverableDiv">
+                            <span class="FaIcon FullScreenIcon ScaleOnHover SmallTextBold"
+                                id="fullscreenIcon">&#xf065;</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== Join lobby (archived) ==================== -->
+    <div id="selectLobbyOverlay" class="ScreenOverlay hidden">
+        <div class="SelectLobbyWrapper">
+            <div class="SelectLobbyHeader">
+                <div class="SelectLobbyTitle SmallTextBold" id="selectLobbyTitle">Join Lobby</div>
+                <div class="CloseUiWindow SelectLobbyClose" id="selectLobbyClose">X</div>
+            </div>
+            <div class="SelectLobbyInfoWrapper SmallTextBold" id="selectLobbyInfo"></div>
+            <div class="SelectLobbyBody">
+                <input class="TextInput SmallTextBold SelectLobbyTextInput" id="selectLobbyInput" maxlength="16"
+                    placeholder="Lobby name" autocomplete="off" spellcheck="false">
+                <div class="NewButton GoldButton SelectLobbyPlayButton" id="selectLobbyPlay">
+                    <div class="ButtonBottomBorder"></div>
+                    <div class="ButtonTopBorder"></div>
+                    <div class="MainButtonBody">Play</div>
+                </div>
+            </div>
+            <div class="SelectLobbyNote SmallTextLight" id="selectLobbyNote"></div>
+        </div>
+    </div>
+
+    <!-- ======================= Login notice ========================== -->
+    <div id="loginOverlay" class="ScreenOverlay hidden">
+        <div class="MiddleScreenPopup SmallTextLight LoginPopup">
+            <div class="LoginPopupTitle SmallTextBold">Accounts live on Bloxd's servers</div>
+            <div class="LoginPopupBody">This rebuild is a client only. Google login needs the official
+                Firebase project, so it is not wired up here. Your name, skin and worlds are saved in this
+                browser instead &mdash; and you can point the client at your own server.</div>
+            <div class="LoginPopupRow">
+                <div class="NewButton BlueButton LoginPopupButton" id="loginOpenNet">
+                    <div class="ButtonBottomBorder"></div>
+                    <div class="ButtonTopBorder"></div>
+                    <div class="MainButtonBody">Multiplayer</div>
+                </div>
+                <div class="NewButton GoldButton LoginPopupButton" id="loginClose">
+                    <div class="ButtonBottomBorder"></div>
+                    <div class="ButtonTopBorder"></div>
+                    <div class="MainButtonBody">OK</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================= Loading =========================== -->
+    <div id="loadingOverlay" class="ScreenOverlay hidden">
+        <div class="LoadingBox">
+            <div class="LoadingTitle FullyFancyText">BloxdHop</div>
+            <div class="LoadingText SmallTextLight" id="loadingText">Loading textures...</div>
+            <div class="LoadingBarOuter">
+                <div class="LoadingBarInner" id="loadingBar"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ====================== Touch controls ======================= -->
+    <div id="touchLayer" class="hidden">
+        <div id="touchMoveZone"></div>
+        <div id="touchLookZone"></div>
+        <div id="touchButtons">
+            <div class="TouchButton" id="touchBreak" title="Break block">MINE</div>
+            <div class="TouchButton" id="touchPlace" title="Place block">PLACE</div>
+            <div class="TouchButton TouchButtonWide" id="touchJump" title="Jump">JUMP</div>
+            <div class="TouchButton TouchButtonSmall" id="touchFly" title="Toggle flight">FLY</div>
+            <div class="TouchButton TouchButtonSmall" id="touchView" title="Change perspective">VIEW</div>
+            <div class="TouchButton TouchButtonSmall" id="touchInventory" title="Blocks">BAG</div>
+        </div>
+    </div>
+
+    <!-- ========================= Settings ========================== -->
+    <!-- Class names recycled from the archived SettingsMenu component -->
+    <div id="settingsOverlay" class="ScreenOverlay hidden">
+        <div class="SettingsMenu SmallTextLight">
+            <div class="SettingsMenuLeft SmallTextBold">
+                <div class="NewButton GoldButton SettingsResumeExitButton" id="settingsResume">
+                    <div class="ButtonBottomBorder"></div>
+                    <div class="ButtonTopBorder"></div>
+                    <div class="MainButtonBody">Resume</div>
+                </div>
+                <div class="SettingsCategoriesList" id="settingsCategories"></div>
+                <div class="NewButton BlueButton SettingsResumeExitButton SettingsExitButton" id="settingsExit">
+                    <div class="ButtonBottomBorder"></div>
+                    <div class="ButtonTopBorder"></div>
+                    <div class="MainButtonBody">Exit Game</div>
+                </div>
+            </div>
+            <div class="SettingsMenuRight" id="settingsBody"></div>
+        </div>
+    </div>
+
+    <!-- ======================== Inventory ========================== -->
+    <div id="inventoryOverlay" class="ScreenOverlay hidden">
+        <div class="UiWindowBackground InventoryWindow">
+            <div class="UiWindowHeader">
+                <div class="UiWindowTitle">Blocks</div>
+                <div class="RightAlignedUiHeaderItems">
+                    <div class="CloseUiWindow" id="inventoryClose">X</div>
+                </div>
+            </div>
+            <div class="InventoryBody">
+                <input class="TextInput SmallTextBold InventorySearch" id="inventorySearch" placeholder="Search blocks"
+                    autocomplete="off" spellcheck="false">
+                <div class="InventoryTabs" id="inventoryTabs"></div>
+                <div class="InventoryGrid" id="inventoryGrid"></div>
+                <div class="InventoryFooter SmallTextLight">
+                    Click a block to put it in hotbar slot <b id="inventorySlot">1</b>
+                </div>
+                <div class="InventoryHotbar" id="inventoryHotbar"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================== Worlds =========================== -->
+    <div id="lobbyOverlay" class="ScreenOverlay hidden">
+        <div class="UiWindowBackground LobbyWindow">
+            <div class="UiWindowHeader">
+                <div class="UiWindowTitle">Your Worlds</div>
+                <div class="RightAlignedUiHeaderItems">
+                    <div class="CloseUiWindow" id="lobbyClose">X</div>
+                </div>
+            </div>
+            <div class="LobbyBody" id="lobbyBody"></div>
+        </div>
+    </div>
+
+    <!-- ======================= Multiplayer ========================= -->
+    <div id="netOverlay" class="ScreenOverlay hidden">
+        <div class="UiWindowBackground NetWindow">
+            <div class="UiWindowHeader">
+                <div class="UiWindowTitle">Multiplayer</div>
+                <div class="RightAlignedUiHeaderItems">
+                    <div class="CloseUiWindow" id="netClose">X</div>
+                </div>
+            </div>
+            <div class="NetBody SmallTextLight">
+                <div class="SettingsNote">
+                    This is a <b>client only</b>. It speaks the protocol recovered from the 2022
+                    Bloxd client (Colyseus, or plain WebSocket with the same message names).
+                    It does <b>not</b> connect to official Bloxd.io servers &mdash; those need
+                    Firebase auth and session cookies. Enter a server you run or are allowed to use.
+                </div>
+                <label class="NetField">
+                    <span>Server address</span>
+                    <input id="netUrl" class="TextInput SmallTextBold" placeholder="ws://localhost:2567"
+                        autocomplete="off" spellcheck="false">
+                </label>
+                <label class="NetField">
+                    <span>Lobby / room name</span>
+                    <input id="netLobby" class="TextInput SmallTextBold" placeholder="classic"
+                        maxlength="16" autocomplete="off" spellcheck="false">
+                </label>
+                <label class="NetField">
+                    <span>Protocol</span>
+                    <select id="netTransport" class="TextInput SmallTextBold">
+                        <option value="colyseus">Colyseus (as the 2022 client used)</option>
+                        <option value="ws">Plain WebSocket (JSON)</option>
+                    </select>
+                </label>
+                <div class="NetStatusRow">
+                    <span id="netStatus" class="NetStatus">Offline</span>
+                </div>
+                <div class="NetButtons">
+                    <div class="NewButton GoldButton" id="netConnect">
+                        <div class="ButtonBottomBorder"></div><div class="ButtonTopBorder"></div>
+                        <div class="MainButtonBody">Connect</div>
+                    </div>
+                    <div class="NewButton BlueButton" id="netDisconnect">
+                        <div class="ButtonBottomBorder"></div><div class="ButtonTopBorder"></div>
+                        <div class="MainButtonBody">Disconnect</div>
+                    </div>
+                </div>
+                <div class="SettingsNote" id="netPlayerCount">Not connected.</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================== Games ============================ -->
+    <div id="gamesOverlay" class="ScreenOverlay hidden">
+        <div class="UiWindowBackground GamesWindow">
+            <div class="UiWindowHeader">
+                <div class="UiWindowTitle">Games</div>
+                <div class="RightAlignedUiHeaderItems">
+                    <div class="CloseUiWindow" id="gamesClose">X</div>
+                </div>
+            </div>
+            <div class="GamesBody" id="gamesBody"></div>
+        </div>
+    </div>
+
+    <!-- ========================= Credits =========================== -->
+    <div id="creditsOverlay" class="ScreenOverlay hidden">
+        <div class="UiWindowBackground CreditsWindow">
+            <div class="UiWindowHeader">
+                <div class="UiWindowTitle">Partners &amp; Credits</div>
+                <div class="RightAlignedUiHeaderItems">
+                    <div class="CloseUiWindow" id="creditsClose">X</div>
+                </div>
+            </div>
+            <div class="CreditsBody SmallTextLight">
+                <p><b>BloxdHop</b> &mdash; original game by Arthur (bloxd.io). This is a fan rebuild of the
+                    September&nbsp;2022 client, using its archived stylesheet, fonts and menu layout.</p>
+                <p><b>Voxel engine:</b> noa-engine by Andy Hall (MIT), which is also what the original game used.</p>
+                <p><b>Rendering:</b> Babylon.js.</p>
+                <p><b>Textures:</b> github.com/bloxdy/texture-packs &mdash; Default, Default 2 (Harry),
+                    Simple Better and Tiny Bits (L16_F51620), H4des (zero.red.eyes), JamBloxds and January 16x16
+                    (januaryboy), Bare blox bones (a_i_x32).</p>
+                <p><b>Fonts:</b> PixelIntv and FFFFORWA, from the archived client.</p>
+                <p><b>Mobile controls:</b> nipplejs &mdash; the same library the 2022 client bundled.</p>
+                <p><b>Skins:</b> the head / body / legs cosmetic table and skin colours were recovered
+                    from the archived client. The artwork is drawn procedurally, since the original
+                    skin PNGs were not in the capture.</p>
+                <p><b>Minigame arenas:</b> original, built in code. The game-mode ideas are inspired by
+                    Bloxd's community minigames, but no files from Bloxdy/schematics are used &mdash;
+                    that repository's licence forbids use outside Bloxd.io.</p>
+            </div>
+        </div>
+    </div>
+
+    <script type="module" src="src/main.js"></script>
+</body>
+
+</html>
