@@ -175,6 +175,9 @@ export class BloxdNet extends Emitter {
                 pos: p.x !== undefined ? [p.x, p.y, p.z] : (p.position ? [...p.position] : undefined),
                 heading: p.heading ?? p.rotY,
                 pitch: p.pitch ?? p.rotX,
+                type: p.type,
+                pose: p.pose,
+                gamemode: p.gamemode ?? p.playerGamemode,
                 cosmetic: p.cosmetic ? { head: p.cosmetic.head, body: p.cosmetic.body, legs: p.cosmetic.legs } : undefined,
             })
         }
@@ -365,6 +368,9 @@ export class BloxdNet extends Emitter {
             pos: p.pos ?? prev.pos ?? [0, 0, 0],
             heading: p.heading ?? prev.heading ?? 0,
             pitch: p.pitch ?? prev.pitch ?? 0,
+            type: p.type ?? prev.type,
+            pose: p.pose ?? prev.pose,
+            gamemode: p.gamemode ?? prev.gamemode,
             cosmetic: p.cosmetic ?? prev.cosmetic,
             speed: p.speed ?? prev.speed ?? 0,
         }

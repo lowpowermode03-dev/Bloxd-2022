@@ -512,12 +512,24 @@ await page.evaluate(() => {
 
 const proto = await page.evaluate(async () => {
     const m = await import('/src/game/net.js')
-    return { c2s: m.C2S.length, s2c: m.S2C.length, first: m.C2S[0], moveIdx: m.C2S_ID.move, blockIdx: m.C2S_ID.changeBlock }
+    const schemaClient = new m.BloxdNet()
+    schemaClient._readSchemaState({ players: new Map([['schemaPeer', {
+        name: 'Schema Peer', x: 4, y: 64, z: 9, type: 'player', pose: 'crouching', playerGamemode: 'creative',
+    }]]) })
+    const schemaPeer = schemaClient.players.get('schemaPeer')
+    return {
+        c2s: m.C2S.length, s2c: m.S2C.length, first: m.C2S[0], moveIdx: m.C2S_ID.move,
+        blockIdx: m.C2S_ID.changeBlock,
+        schema: { pos: schemaPeer?.pos, type: schemaPeer?.type, pose: schemaPeer?.pose, gamemode: schemaPeer?.gamemode },
+    }
 })
 console.log(' ', JSON.stringify(proto))
 check('28 recovered client messages', proto.c2s === 28)
 check('50 recovered server messages', proto.s2c === 50)
 check('message id mapping matches archive order', proto.moveIdx === 0 && proto.blockIdx === 4)
+check('Colyseus entity fields (type, pose, gamemode) are preserved',
+    proto.schema.type === 'player' && proto.schema.pose === 'crouching' &&
+    proto.schema.gamemode === 'creative' && JSON.stringify(proto.schema.pos) === '[4,64,9]')
 
 // Connect through the real UI.
 await page.evaluate(() => {

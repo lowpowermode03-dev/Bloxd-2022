@@ -93,4 +93,10 @@ Available test commands: `npm test`, `npm run test:browser`, `npm run test:featu
 6. **Phase 6 — rendering/performance:** measurable chunk/mesh optimizations, lighting/water/particles and WebGPU fallback decisions against desktop/mobile baselines.
 7. **Phase 7 — release:** security, compatibility, accessibility, production builds, mobile coverage and separate server deployment/runbooks.
 
-The absent ZIP inputs must be added to the workspace before they can be individually inventoried or compared. Until then, work should proceed only from the repository and reference archive actually present.
+The two named repository-snapshot ZIPs must still be provided before they can be individually inventoried or compared. The bloxd.io site archive and restored JavaScript files found on `origin/main` are now available as isolated references.
+
+## 10. Recovered-bundle study and safe reuse
+
+The bloxd.io offline archive's download report records a one-page capture on 2026-11-20, so it is a distinct recent snapshot, not a 2024 archive. Its recovered main bundle defines `availableGameNamesWithVariation` groups (including Survival, Creative, OneBlock, BedWars, SkyWars, Greenville and other names); this is useful for a future mode taxonomy, not evidence that those modes are implemented in this client. A large restored chunk also exposes Colyseus entity-shaped fields including `x/y/z`, `name`, `type` and `pose`, plus gamemode API names in documentation strings.
+
+The restored files contain no project license or reuse grant. The companion `restored_decrypt .js` is not a decryption implementation: it is a generic Babel parse/generate pass with an empty AST visitor and a hard-coded personal macOS path. It is not imported or executed. To use the recovered material without copying proprietary implementation, `src/game/net.js` now preserves optional `type`, `pose` and `gamemode` fields from Colyseus schema entities; the browser regression covers that adapter. Future mode mechanics should be rewritten in the project's own modules, and archive keys, analytics, ad code, authentication code and bundled source must stay out of runtime code until reuse rights are verified.

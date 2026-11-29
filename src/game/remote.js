@@ -38,6 +38,9 @@ export class RemotePlayers {
                 target: [...(p.pos || [0, 0, 0])],
                 heading: p.heading || 0,
                 pitch: p.pitch || 0,
+                type: p.type,
+                pose: p.pose,
+                gamemode: p.gamemode,
                 speed: 0,
                 name: p.name || 'Player',
             }
@@ -50,6 +53,9 @@ export class RemotePlayers {
         if (p.pos) e.target = [...p.pos]
         if (p.heading !== undefined) e.heading = p.heading
         if (p.pitch !== undefined) e.pitch = p.pitch
+        if (p.type !== undefined) e.type = p.type
+        if (p.pose !== undefined) e.pose = p.pose
+        if (p.gamemode !== undefined) e.gamemode = p.gamemode
         if (p.cosmetic) e.avatar.setCosmetic(p.cosmetic)
         return e
     }
