@@ -9,7 +9,7 @@ export default defineConfig({
         // the sandbox preview proxies through an *.e2b.app host
         allowedHosts: true,
         hmr: false,
-        watch: { ignored: ['**/archive/**', '**/screenshots/**'] },
+        watch: { ignored: ['**/inspiration/**', '**/screenshots/**'] },
     },
     preview: {
         host: '0.0.0.0',

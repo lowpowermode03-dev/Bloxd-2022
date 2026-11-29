@@ -105,8 +105,9 @@ export class Minigames {
             st.elapsed = performance.now() - st.startedAt
         }
 
-        // Void fall.
-        if (pos[1] < (map.rules.voidY ?? BASE - 25)) {
+        // Void fall. A finished Spleef player remains below the arena; don't
+        // process the same elimination on every subsequent tick.
+        if (!st.finished && pos[1] < (map.rules.voidY ?? BASE - 25)) {
             this._fell()
             return
         }

@@ -4,9 +4,17 @@ A playable voxel sandbox that recreates the September 2022 BloxdHop client on
 **[noa-engine](https://github.com/fenomas/noa)** + **Babylon.js**, textured with
 the packs from **[bloxdy/texture-packs](https://github.com/bloxdy/texture-packs)**.
 
-The look is not modernised: the stylesheet, fonts, home-screen markup and settings
-menu are recycled from the archived client (`bloxdhop-io-2022-09-05-full-site-offline.zip`),
-and the option defaults are the ones that client shipped with.
+The look is not modernised: selected stylesheet, font and layout references are
+based on the September 2022 archive (`inspiration/bloxdhop-2022/`). The extracted
+archive is kept isolated as research material and is not a runtime dependency.
+
+## Project Future audit
+
+The working baseline, verified feature boundaries, asset/reference inventory,
+known risks and staged roadmap are documented in
+[`docs/PROJECT-FUTURE-ARCHITECTURE-AUDIT.md`](docs/PROJECT-FUTURE-ARCHITECTURE-AUDIT.md).
+The offline site references live under `inspiration/bloxdhop-2022/` and
+`inspiration/bloxd-io/`; they are research material, not application code.
 
 ## Run it
 
@@ -33,8 +41,9 @@ the texture pack (all 198 PNGs plus both atlases) in the background, and then
 fades out to reveal the **actual archived home page**.
 
 That home page is not an approximation. Its structure, class names and copy were
-recovered from `archive/bloxdhop.io/index.html` and the React bundle
-`main.82e0f66b.js`, and it is styled by the client's own stylesheet
+reconstructed with the extracted reference at
+`inspiration/bloxdhop-2022/extracted/bloxdhop.io/index.html` and its historical
+React bundle `main.82e0f66b.js`, and it is styled by the project's stylesheet
 (`public/static/css/bloxd-2022.css`) and fonts:
 
 | Recovered piece | Behaviour |

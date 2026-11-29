@@ -303,7 +303,15 @@ check('parkour has checkpoints', maps.parkour.checkpoints >= 5)
 check('race has gates', maps.race.checkpoints >= 5)
 check('skywars has 6 spawn islands', maps.skywars.spawns === 6)
 
-// Start parkour and verify the void world + spawn + objective HUD.
+// Start parkour and verify the void world + spawn + objective HUD. Add a classic
+// edit first: it must survive the switch and must not be overwritten by arena saves.
+const classicSaveKey = '111,22,111'
+await page.evaluate((key) => {
+    const g = window.bloxd.game
+    const [x, y, z] = key.split(',').map(Number)
+    g.store.setBlock(x, y, z, g.blockIds.diamond_block)
+    g.store.save()
+}, classicSaveKey)
 await page.evaluate(() => window.bloxd.game.minigames.start('parkour'))
 await page.waitForTimeout(5000)
 const parkour = await page.evaluate(() => {
@@ -328,6 +336,15 @@ check('player at arena spawn', Math.abs(parkour.pos[0] - parkour.spawn[0]) < 3)
 check('arena floor exists under spawn', parkour.groundBlock !== 0)
 check('void world is empty away from arena', parkour.farBlock === 0)
 check('objective HUD shown', parkour.objectiveShown && parkour.objective.length > 0)
+const classicDuringArena = await page.evaluate((key) => {
+    const g = window.bloxd.game
+    const saved = JSON.parse(localStorage.getItem('bloxd2022.world.world1') || 'null')
+    return {
+        inMemory: g._classicWorldState?.edits.has(key),
+        persisted: (saved?.edits || []).some(([k]) => k === key),
+    }
+}, classicSaveKey)
+check('classic edits are preserved during arena play', classicDuringArena.inMemory && classicDuringArena.persisted)
 await shot('parkour')
 
 // Checkpoint progression: teleport onto checkpoint 1 and confirm it registers.
@@ -370,6 +387,16 @@ const spleef = await page.evaluate(() => {
 })
 console.log(' ', JSON.stringify(spleef))
 check('spleef floor present then breakable', spleef.before !== 0 && spleef.after === 0)
+await page.evaluate(() => {
+    const g = window.bloxd.game
+    g.teleportPlayer([0, g.minigames.active.rules.voidY - 5, 0])
+})
+await page.waitForTimeout(900)
+const spleefElimination = await page.evaluate(() => ({
+    finished: window.bloxd.game.minigames.state.finished,
+    deaths: window.bloxd.game.minigames.state.deaths,
+}))
+check('spleef fall eliminates exactly once', spleefElimination.finished && spleefElimination.deaths === 1)
 await shot('spleef')
 
 // Skywars islands.
@@ -395,16 +422,18 @@ check('skywars has void between islands', sky.gap === 0)
 // Back to the terrain world.
 await page.evaluate(() => window.bloxd.game.minigames.stop())
 await page.waitForTimeout(5000)
-const back = await page.evaluate(() => {
+const back = await page.evaluate((key) => {
     const g = window.bloxd.game
     const p = g.playerPos()
     return {
         voidMode: g.worldgen.voidMode,
         running: g.minigames.running,
         ground: g.noa.world.getBlockID(Math.floor(p[0]), Math.floor(p[1]) - 2, Math.floor(p[2])),
+        classicEditInMemory: g.store.edits.has(key),
+        classicEditPersisted: (JSON.parse(localStorage.getItem('bloxd2022.world.world1') || 'null')?.edits || []).some(([k]) => k === key),
         objectiveHidden: document.getElementById('objectiveBox').classList.contains('hidden'),
     }
-})
+}, classicSaveKey)
 console.log(' ', JSON.stringify(back))
 check('returned to terrain world', back.voidMode === false && back.running === false)
 check('terrain regenerated', back.ground !== 0)

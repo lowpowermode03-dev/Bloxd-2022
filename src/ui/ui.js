@@ -430,6 +430,9 @@ export class UI {
 
     exitGame() {
         if (!this.inGame) { this.closeMenu(); return }
+        // Leaving during an arena must restore the classic world context before
+        // flushing the save, otherwise a temporary map can leak into the save.
+        if (this.game.minigames?.running) this.game.minigames.stop()
         this.game.player.persist()
         this.game.store.save()
         this.game.pauseForMenu(true)

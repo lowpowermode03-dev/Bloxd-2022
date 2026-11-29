@@ -105,19 +105,49 @@ export class Game {
 
     /** Switch to an empty world containing only the arena blocks. */
     enterVoidWorld(blocks) {
+        if (!this._classicWorldState) {
+            // Keep the player's actual classic position and edits separate from
+            // temporary arena play. A delayed localStorage save must not persist
+            // the void world's empty edit map over a real world save.
+            this.player.persist()
+            this._classicWorldState = {
+                edits: this.store.edits,
+                player: this.store.player ? [...this.store.player] : null,
+                hotbar: this.store.hotbar ? [...this.store.hotbar] : null,
+                selected: this.store.selected,
+                dirty: this.store._dirty,
+            }
+            this.store.suspendPersistence(true)
+            this.store.edits = new Map()
+        }
         this.worldgen.voidMode = true
         this.worldgen.setOverlay(blocks)
-        this.store.edits.clear()
         this._invalidateAround()
     }
 
     leaveVoidWorld() {
         this.worldgen.voidMode = false
         this.worldgen.setOverlay(null)
-        this.store.edits.clear()
         this._invalidateAround()
-        const spawn = this.worldgen.findSpawn()
-        this.teleportPlayer(spawn)
+
+        const classic = this._classicWorldState
+        if (classic) {
+            this.store.edits = classic.edits
+            this.store.player = classic.player
+            this.store.hotbar = classic.hotbar
+            this.store.selected = classic.selected
+            this.store._dirty = classic.dirty
+            this.player.hotbar = classic.hotbar ? [...classic.hotbar] : [...this.player.hotbar]
+            this.player.selected = classic.selected || 0
+            this._classicWorldState = null
+            this.teleportPlayer(classic.player || this.worldgen.findSpawn())
+            this.ui.renderHotbar()
+            this.store.suspendPersistence(false)
+            return
+        }
+
+        this.store.edits.clear()
+        this.teleportPlayer(this.worldgen.findSpawn())
     }
 
     /**
