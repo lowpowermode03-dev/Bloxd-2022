@@ -83,13 +83,13 @@ gameplay uses or its far side never meshes).
 | Move | `W A S D` / arrows |
 | Jump | `Space` |
 | Run | `Shift` |
-| Crouch / descend | `Ctrl` or `C` |
+| Crouch | `Ctrl` or `C` |
 | Break block | Left mouse (hold to repeat) |
 | Place block | Right mouse or `E` |
 | Pick block | Middle mouse or `Q` |
 | Hotbar | `1`–`9`, scroll wheel |
 | Blocks / inventory | `Tab` or `I` |
-| Toggle flight | `F`, or double-tap `Space` |
+| Fly (Creative Classic only) | `F`, or double-tap `Space` |
 | Change perspective | `F5` (first / third / second person) |
 | Chat | `T` |
 | Player list | `P` |
@@ -200,7 +200,7 @@ General → **Touch Controls**: Auto / On / Off.
   ~85% to sprint.
 * **Right half of the screen** — drag to look, scaled by the archived
   touchscreen sensitivity.
-* **Buttons** — break and place (hold to repeat), jump, fly, perspective, blocks.
+* **Buttons** — break and place (hold to repeat), jump, perspective, blocks, and flight in Creative Classic only.
 
 Touch play never takes pointer lock, and the stick releases itself whenever a
 menu opens so nothing stays stuck down. (nipplejs 1.x names the stick element
@@ -230,39 +230,36 @@ off into. The rules engine (`src/game/minigames.js`) runs checkpoints, laps,
 goals, the timer and the objective HUD; `R` restarts, and falling out of the
 world respawns you at your last checkpoint (or eliminates you in Spleef).
 Choosing **Classic** returns you to the endless terrain world with your edits
-intact.
+intact. Set **Settings → General → Play Style → Survival** to show the health
+bar, take damage from hard falls, slowly regenerate health after staying safe,
+and respawn at the world spawn if health reaches zero. Flight is available in
+Creative Classic only—not Survival or any minigame. This is a survival foundation, not a
+complete adventure system yet: there are no hostile mobs, hunger, or survival
+crafting progression. Health/damage are currently client-side, including when
+connected to the server.
 
-## Multiplayer (client only)
+## Multiplayer
 
-**There is no server in this repo.** What ships is the client half: the protocol
-recovered from the archived bundle, a connection panel, remote avatars, chat and
-block sync. Point it at a server you run.
+This repository now includes an independently implemented, separately deployable Colyseus server for the **Classic shared sandbox**. The server is in `server/`; it does not connect to Bloxd.io or use private/proprietary services. It currently supports player state/movement replication, cosmetics, chat, range-checked block changes, and persisted shared-world edits. Only `classic` is registered as a server lobby; other client-side minigames are not yet network game modes.
 
-`src/game/net.js` codifies the 28 client→server and 50 server→client message
-names in their original wire order (index = message id), and speaks two
-transports:
+Start the server with Node.js 20+:
 
-* **Colyseus** — `joinOrCreate(lobby, { id, … })` via `colyseus.js`, the transport
-  the 2022 client used.
-* **Plain WebSocket** — JSON frames `{ t, d }`, handy for a small relay you write
-  yourself.
+```sh
+cd server
+npm ci
+npm test
+npm start
+```
 
-Set `Esc` → **Multiplayer** (or the home-screen **Multiplayer** button): server
-URL (e.g. `ws://localhost:2567`), lobby name (`classic`, `doodle`, `eviltower`,
-`parkour` — the archived picker's list), transport, then **Connect**.
+It listens on `0.0.0.0:2567` and stores world changes under `server/data/worlds/` by default. Set `DATA_DIR` to a persistent mounted directory when deploying. Deploy this long-running process separately from the static frontend (including Vercel); use a WebSocket-capable host/reverse proxy with TLS for public access. Details and Docker instructions are in [`server/README.md`](server/README.md).
 
-Once a compatible server is reachable you get: your position streamed at ~15 Hz,
-remote players drawn as skinned avatars with floating nametags, chat on `T`,
-block edits synced both ways, a player list on `P`, and an online badge in the
-HUD. While online the world keeps ticking even with a menu open, so other players
-keep moving; input stays gated until the menu closes.
+In the app, open **Multiplayer** and enter the server endpoint (for local development `ws://localhost:2567`), lobby `classic`, and your player name, then connect. `VITE_GAME_SERVER_URL` can prefill the endpoint at frontend build time. The app switches to the room's deterministic world seed and isolates online edits from the user's existing local save; disconnecting restores the local world. Online shared edits are persisted by the server.
 
-The official bloxd.io servers are not usable from here: they sit behind Firebase
-auth and their own handshake, and this sandbox has no network route to them. With
-no reachable endpoint the panel reports *"Could not reach that server…"* and
-single-player is unaffected. The browser test suite exercises the whole client
-against an injected fake socket, so the protocol handling is covered without a
-server.
+The client retains the recovered message names and ordering in `src/game/net.js`, plus its remote avatar, nametag, chat, and block-sync handling. Plain WebSocket framing remains a client transport option, but this included server currently implements Colyseus only.
+
+The server is a small self-hosted implementation, not an anti-cheat platform: the legacy client simulates movement locally, so competitive modes need input-authoritative simulation and additional security work. Do not point it at third-party services without authorization. This project is independent of Bloxd.io; official service authentication and compatibility are out of scope.
+
+`npm run test:server` launches the real server and connects both Colyseus clients and the actual `BloxdNet` app adapter. It verifies peer synchronization, chat, movement, block updates, and persistence across room recreation. Existing fake-socket browser tests remain useful for UI behavior, but are not the real-server verification.
 
 ## How it fits together
 
@@ -276,7 +273,7 @@ src/game/
   worldgen.js            7 biomes, ores, caves, trees, flora, spawn search
   noise.js               seeded simplex/value noise, point grids
   engine.js              noa options (archived values), sky/fog/clouds
-  player.js              movement, break/place/pick, hotbar, flight, swimming
+  player.js              movement, creative flight, health/fall damage, block actions
   storage.js             seed + edits persistence, 3 slots
   icons.js               isometric block icons drawn from the pack PNGs
   sound.js               procedural WebAudio SFX
@@ -325,7 +322,7 @@ npm run shots:landing  # re-captures the home-page tiles and backdrops
    page (backdrop, all seven tiles and their artwork, the four-character name
    rule, the Lobby and Login panels, hover tooltips, a 390 px phone layout),
    then block face materials, break/place, inventory, every settings category,
-   a live pack swap and back, walking, flight, persistence.
+   a live pack swap and back, walking, jumping, Creative Classic flight, persistence.
 2. `draglook-test.mjs` — a pointer-lock-denied run that checks the drag-to-look
    fallback.
 3. `features-test.mjs` — the newer features: all 18 skin parts and a live skin

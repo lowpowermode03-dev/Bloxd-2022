@@ -47,7 +47,6 @@ await page.evaluate(() => {
     document.getElementById('hud').classList.add('hidden')
     document.getElementById('touchLayer').classList.add('hidden')
     const g = window.bloxd.game
-    if (!g.player.flying) g.player.toggleFly()
     g.view.set('first')
 })
 
@@ -114,8 +113,7 @@ for (const s of SHOTS) {
         } else {
             g.minigames.start(s.id)
             await new Promise(r => setTimeout(r, 100))
-            // Starting an arena grounds the player; fly again for the vantage shot.
-            if (!g.player.flying) g.player.toggleFly()
+            // Place the camera at the screenshot vantage; gameplay still has gravity and no fly ability.
             g.teleportPlayer(s.from)
             await new Promise(r => setTimeout(r, 200))
             g.noa.camera.heading = Math.atan2(s.look[0] - s.from[0], s.look[2] - s.from[2])
@@ -124,13 +122,15 @@ for (const s of SHOTS) {
                 Math.hypot(s.look[0] - s.from[0], s.look[2] - s.from[2]),
             )
         }
+        const body = g.noa.entities.getPhysics(g.noa.playerEntity).body
+        body.gravityMultiplier = 0
+        body.velocity[0] = body.velocity[1] = body.velocity[2] = 0
     }, s)
     await waitMeshIdle()
     // Hide the HUD again: starting a minigame re-shows the objective box.
     await page.evaluate(() => {
         document.getElementById('hud').classList.add('hidden')
         const g = window.bloxd.game
-        if (!g.player.flying) g.player.toggleFly()
         // Fog hides the edge of the loaded world, so keep it for terrain shots
         // and drop it for the floating arenas (they are fully loaded).
         g.noa.rendering.getScene().fogMode = window.__keepFog ? 2 : 0

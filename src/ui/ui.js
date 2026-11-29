@@ -535,6 +535,26 @@ export class UI {
         this._checkbox(body, 'Use Old Movement', 'useOldMovement', () => this.game?.applyMovementOptions())
         this._checkbox(body, 'Disable Bunny Hopping', 'disableBunnyHopping')
 
+        const playStyle = el('div', 'SettingsSliderDiv')
+        playStyle.appendChild(el('div', 'SliderText', 'Play Style'))
+        const styleRow = el('div', 'ViewModeRow')
+        for (const style of ['creative', 'survival']) {
+            const label = style === 'creative' ? 'Creative' : 'Survival'
+            const chip = el('div', 'ViewModeChip' + (this.opts.playStyle === style ? ' active' : ''), label)
+            chip.addEventListener('click', () => {
+                this.opts.playStyle = style
+                setOption('playStyle', style)
+                this.game?.player.setPlayStyle(style)
+                this.renderStatus()
+                this._renderSettings()
+            })
+            styleRow.appendChild(chip)
+        }
+        playStyle.appendChild(styleRow)
+        body.appendChild(playStyle)
+        body.appendChild(el('div', 'SettingsNote',
+            'Survival shows health and deals damage from hard falls. Flight is only available in Creative Classic, not Survival or minigames.'))
+
         // Perspective
         const vwrap = el('div', 'SettingsSliderDiv')
         vwrap.appendChild(el('div', 'SliderText', 'Camera Perspective'))
@@ -1076,6 +1096,24 @@ export class UI {
         $('fpsBox').classList.toggle('hidden', !this.opts.showFPS)
         const vb = $('viewBadge')
         if (vb) vb.textContent = VIEW_LABELS[this.opts.viewMode] || ''
+        const canFly = !!this.game?.player?.flightAllowed
+        $('flyHint')?.classList.toggle('hidden', !canFly)
+        $('touchFly')?.classList.toggle('hidden', !canFly)
+        this.renderHealth()
+    }
+
+    renderHealth(health = this.game?.player?.health ?? 100, maxHealth = this.game?.player?.maxHealth ?? 100) {
+        const hud = $('healthHud')
+        if (!hud) return
+        const visible = this.inGame && this.opts.playStyle === 'survival' && !this.game?.minigames?.running
+        hud.classList.toggle('hidden', !visible)
+        const current = Math.max(0, Math.min(maxHealth, health))
+        const fill = $('healthBarFill')
+        fill.style.width = `${maxHealth > 0 ? current / maxHealth * 100 : 0}%`
+        hud.classList.toggle('low', current <= maxHealth * 0.25)
+        hud.setAttribute('aria-valuemax', String(maxHealth))
+        hud.setAttribute('aria-valuenow', String(Math.round(current)))
+        $('healthText').textContent = `${Math.ceil(current)} / ${maxHealth}`
     }
 
     updateCoords(pos, biomeName) {

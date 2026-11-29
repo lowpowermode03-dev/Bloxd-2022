@@ -393,7 +393,7 @@ await page.waitForFunction(() => window.bloxd.opts.texturePack === 'default', nu
 await page.waitForTimeout(1500)
 check('swapped back to default', await page.evaluate(() => window.bloxd.game.registry.pack) === 'default')
 
-console.log('\n== movement + flight ==')
+console.log('\n== movement, jumping + Creative flight ==')
 await page.evaluate(() => window.bloxd.ui.closeMenu())
 await page.waitForTimeout(500)
 // Build a flat, unobstructed runway so this tests movement, not terrain luck.
@@ -436,36 +436,35 @@ if (w.dist < 0.5) {
 check('player walks', w.dist > 0.5, `${w.dist.toFixed(2)} blocks`)
 check('walk speed is sane', Math.hypot(w.vel[0], w.vel[2]) > 1)
 
+await page.waitForTimeout(500)
+const jumpY0 = await page.evaluate(() => window.bloxd.game.playerPos()[1])
+await page.evaluate(() => { window.bloxd.game.noa.inputs.state.jump = true })
+await page.waitForTimeout(350)
+await page.evaluate(() => { window.bloxd.game.noa.inputs.state.jump = false })
+const jumpY1 = await page.evaluate(() => window.bloxd.game.playerPos()[1])
+const flightAvailable = await page.evaluate(() => window.bloxd.game.player.flightAllowed)
 await page.evaluate(() => {
     const g = window.bloxd.game
-    const p = g.noa.entities.getPosition(g.noa.playerEntity)
+    const p = g.playerPos()
     const x = Math.floor(p[0]), z = Math.floor(p[2]), y = Math.floor(p[1])
-    // Clear a shaft so the ascent can't be blocked by a tree or hillside.
-    for (let dx = -1; dx <= 1; dx++) {
-        for (let dz = -1; dz <= 1; dz++) {
-            for (let dy = 0; dy < 40; dy++) g.noa.setBlock(0, x + dx, y + dy, z + dz)
-        }
-    }
-    g.noa.entities.setPosition(g.noa.playerEntity, x + 0.5, y + 2, z + 0.5)
-    if (!g.player.flying) g.player.toggleFly()
+    for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++)
+        for (let dy = 0; dy < 40; dy++) g.noa.setBlock(0, x + dx, y + dy, z + dz)
+    g.teleportPlayer([x + 0.5, y + 2, z + 0.5])
+    g.player.toggleFly()
 })
-await page.waitForTimeout(600)
-const flyState = await page.evaluate(() => ({
-    paused: window.bloxd.game.noa._paused,
-    menu: window.bloxd.ui.menu,
-    flying: window.bloxd.game.player.flying,
-    lock: window.bloxd.game.noa.container.hasPointerLock,
-}))
-console.log('  fly state', JSON.stringify(flyState))
-const flyY0 = await page.evaluate(() => window.bloxd.game.noa.entities.getPosition(window.bloxd.game.noa.playerEntity)[1])
+await page.waitForTimeout(500)
+const flightStarted = await page.evaluate(() => window.bloxd.game.player.flying)
+const flyY0 = await page.evaluate(() => window.bloxd.game.playerPos()[1])
 await page.evaluate(() => { window.bloxd.game.noa.inputs.state.jump = true })
-await page.waitForTimeout(1500)
+await page.waitForTimeout(1100)
 await page.evaluate(() => { window.bloxd.game.noa.inputs.state.jump = false })
-const flyY1 = await page.evaluate(() => window.bloxd.game.noa.entities.getPosition(window.bloxd.game.noa.playerEntity)[1])
-console.log(`  flew ${(flyY1 - flyY0).toFixed(2)} blocks up`)
-check('flight ascends', flyY1 - flyY0 > 3)
+const flyY1 = await page.evaluate(() => window.bloxd.game.playerPos()[1])
+console.log(`  flight ascent ${(flyY1 - flyY0).toFixed(2)} blocks`)
 await page.evaluate(() => window.bloxd.game.player.toggleFly())
-await shot('08-flight')
+check('jump still works', jumpY1 - jumpY0 > 0.4)
+check('Creative Classic allows flight', flightAvailable && flightStarted)
+check('flight can ascend', flyY1 - flyY0 > 3)
+await shot('08-creative-flight')
 
 console.log('\n== persistence ==')
 const saved = await page.evaluate(() => {

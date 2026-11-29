@@ -13,7 +13,9 @@
     "test:browser": "node scripts/smoke-test.mjs && node scripts/draglook-test.mjs && node scripts/features-test.mjs",
     "shots": "node scripts/tour.mjs && node scripts/materials-shot.mjs",
     "test:features": "node scripts/features-test.mjs",
-    "shots:landing": "node scripts/landing-shots.mjs"
+    "shots:landing": "node scripts/landing-shots.mjs",
+    "server": "npm --prefix server start",
+    "test:server": "npm --prefix server test && node scripts/server-app-integration.mjs"
   },
   "dependencies": {
     "@babylonjs/core": "^6.1.0",

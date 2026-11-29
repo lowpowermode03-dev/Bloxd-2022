@@ -24,12 +24,14 @@ await page.waitForTimeout(9000)
 
 const shot = async (n) => { await page.screenshot({ path: `screenshots/tour-${n}.png`, timeout: 60000 }); console.log('shot', n) }
 
-// Fly up for an overview and let the extra chunks stream in.
+// Teleport to an overview vantage and hold position while chunks stream in.
 await page.evaluate(() => {
     const g = window.bloxd.game
-    if (!g.player.flying) g.player.toggleFly()
     const p = g.noa.entities.getPosition(g.noa.playerEntity)
     g.noa.entities.setPosition(g.noa.playerEntity, p[0], p[1] + 22, p[2])
+    const body = g.noa.entities.getPhysics(g.noa.playerEntity).body
+    body.gravityMultiplier = 0
+    body.velocity[0] = body.velocity[1] = body.velocity[2] = 0
     g.noa.camera.heading = 0.7
     g.noa.camera.pitch = 0.45
 })
@@ -66,6 +68,9 @@ await page.evaluate(() => {
     }
     const at = found || [x, g.worldgen.column(x, z).ground + 2, z]
     g.noa.entities.setPosition(g.noa.playerEntity, at[0] + 0.5, at[1] + 1, at[2] + 0.5)
+    const body = g.noa.entities.getPhysics(g.noa.playerEntity).body
+    body.gravityMultiplier = 2
+    body.velocity[0] = body.velocity[1] = body.velocity[2] = 0
     g.noa.camera.pitch = 0.15
 })
 await page.waitForTimeout(8000)

@@ -5,7 +5,7 @@
  * Layout:
  *   left half  - dynamic joystick, drives movement
  *   right half - drag to look
- *   buttons    - jump, break, place, fly, inventory
+ *   buttons    - jump, break, place, creative flight, perspective, inventory
  *
  * The joystick writes straight into noa's input state so the existing movement
  * component handles it identically to keyboard input.

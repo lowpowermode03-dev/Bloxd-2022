@@ -165,6 +165,46 @@ export class Game {
 
     /* ------------------------- multiplayer ---------------------------- */
 
+    _enterMultiplayerWorld() {
+        if (this._multiplayerWorldState) return
+        // Preserve the player's local single-player save and suspend writes while
+        // the shared server world is active; reconnecting must not overwrite it.
+        this.player.persist()
+        this._multiplayerWorldState = {
+            edits: this.store.edits,
+            player: this.store.player ? [...this.store.player] : null,
+            hotbar: this.store.hotbar ? [...this.store.hotbar] : null,
+            selected: this.store.selected,
+            dirty: this.store._dirty,
+            worldgen: this.worldgen,
+        }
+        this.store.suspendPersistence(true)
+        this.store.edits = new Map()
+        this.worldgen = new WorldGen(`connecting-${this.store.seed}`, 24)
+        this._invalidateAround()
+    }
+
+    _leaveMultiplayerWorld() {
+        const local = this._multiplayerWorldState
+        if (!local) return
+        this.store.edits = local.edits
+        this.store.player = local.player
+        this.store.hotbar = local.hotbar
+        this.store.selected = local.selected
+        this.store._dirty = local.dirty
+        // WorldGen's biome noise caches are shared statics, so construct a
+        // fresh local generator rather than reusing the old object after the
+        // multiplayer seed has replaced those caches.
+        this.worldgen = new WorldGen(this.store.seed, 24)
+        this.worldgen.voidMode = local.worldgen.voidMode
+        this.worldgen.setOverlay(local.worldgen.overlay)
+        this._multiplayerWorldState = null
+        this.store.suspendPersistence(false)
+        this._invalidateAround()
+        if (local.player) this.teleportPlayer(local.player)
+        this.ui.renderHotbar()
+    }
+
     async connectMultiplayer() {
         const o = this.opts
         return this.net.connect({
@@ -172,6 +212,7 @@ export class Game {
             lobby: o.lobbyName,
             name: o.playerName || 'Player',
             cosmetic: normaliseCosmetic(o.cosmetic),
+            gamemode: o.playStyle || 'creative',
             transport: o.netTransport,
             playerId: this.store.seed,
         })
@@ -183,11 +224,13 @@ export class Game {
         const net = this.net
         net.on('status', (s, detail) => {
             this.ui.onNetStatus(s, detail)
+            if (s === 'offline' || s === 'error') this._leaveMultiplayerWorld()
             // Going online unpauses the world even with a menu up; going offline
             // re-freezes it. Re-apply whatever the current menu state implies.
             if (this.ui.inGame) this.pauseForMenu(this.ui.isMenuOpen())
         })
         net.on('joined', () => {
+            this._enterMultiplayerWorld()
             this.ui.flashMessage('Connected')
             this.ui.renderPlayerList()
         })
@@ -212,6 +255,10 @@ export class Game {
             if (Array.isArray(p) && p.length === 3) this.teleportPlayer(p)
         })
         net.on('initialInfo', (data) => {
+            if (data?.worldSeed && this._multiplayerWorldState) {
+                this.worldgen = new WorldGen(data.worldSeed, 24)
+                this._invalidateAround()
+            }
             if (data?.spawn) this.teleportPlayer(data.spawn)
         })
         net.on('error', (m) => this.ui.flashMessage(String(m).slice(0, 80)))
@@ -225,6 +272,7 @@ export class Game {
             const id = c.toBlock ?? c.id ?? c.block
             if (!Array.isArray(pos) || pos.length < 3) continue
             this.noa.setBlock(id | 0, pos[0], pos[1], pos[2])
+            if (this._multiplayerWorldState) this.store.setBlock(pos[0], pos[1], pos[2], id | 0)
         }
     }
 
@@ -245,9 +293,7 @@ export class Game {
             this.avatar.update(local, noa.camera.heading, noa.camera.pitch, speed, dt)
 
             this.remote.update(dt)
-            this.net.tickMove(dt, pos, noa.camera.heading, noa.camera.pitch, {
-                flying: this.player.flying,
-            })
+            this.net.tickMove(dt, pos, noa.camera.heading, noa.camera.pitch, { flying: this.player.flying })
             if (this.minigames.running) this.minigames.tick(dt, pos)
         })
     }
@@ -390,7 +436,7 @@ export class Game {
                     `pack: ${this.opts.texturePack}  chunks: ${noa.world._chunksKnown?.arr?.length ?? '?'}\n` +
                     `seed: ${this.store.seed}\n` +
                     `vel: ${body.velocity.map(v => v.toFixed(1)).join(', ')}\n` +
-                    `fly: ${this.player.flying}  edits: ${this.store.edits.size}`
+                    `style: ${this.opts.playStyle}  edits: ${this.store.edits.size}`
                 )
             }
         })

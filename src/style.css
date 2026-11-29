@@ -110,6 +110,42 @@ html, body { height: 100%; overflow: hidden; }
     text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000, 0 3px 1px rgba(0, 0, 0, .486);
 }
 
+#healthHud {
+    position: absolute;
+    right: 22%;
+    bottom: 4.9rem;
+    width: 13rem;
+    min-height: 2rem;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.25rem 0.45rem;
+    color: #fff;
+    background: rgba(0, 0, 0, 0.55);
+    border: 2px solid #151515;
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.18), 0 2px 0 #000;
+    font-size: 0.95rem;
+    text-shadow: 1px 1px 0 #000;
+    box-sizing: border-box;
+}
+.HealthHeart { color: #ff4a56; font-size: 1.3rem; line-height: 1; }
+.HealthBar {
+    flex: 1;
+    height: 0.9rem;
+    overflow: hidden;
+    background: #3a1619;
+    border: 1px solid #080808;
+    box-shadow: inset 0 1px 2px #000;
+}
+#healthBarFill {
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(#ff6966, #d52b37);
+    transition: width 160ms ease, background-color 160ms ease;
+}
+#healthHud.low #healthBarFill { background: linear-gradient(#ffb34f, #e24a32); }
+#healthText { min-width: 3.2rem; text-align: right; white-space: nowrap; }
+
 #hotbar {
     position: absolute;
     left: 50%;
@@ -348,6 +384,8 @@ html, body { height: 100%; overflow: hidden; }
     .SubTextAvailableGameWrapper { font-size: 0.52rem; }
     .HomeLinksRow { font-size: 1.1rem; }
     #playAndLobbyWrapper { flex-wrap: wrap; gap: 0.6rem; }
+    #healthHud { right: auto; left: 50%; bottom: 5.1rem; transform: translateX(-50%); width: min(13rem, 48vw); }
+    body.TouchMode #healthHud { bottom: 5.3rem; }
     /* No hover on touch screens, and the tooltip would hang off the edge. */
     .GameTileTooltip { display: none; }
 }

@@ -32,6 +32,7 @@ export class Minigames {
         const game = this.game
 
         this.active = map
+        game.player.stopFlying()
         this.state = {
             mapId,
             startedAt: performance.now(),
@@ -46,12 +47,11 @@ export class Minigames {
 
         game.enterVoidWorld(map.blocks)
         game.teleportPlayer(map.spawn)
-        // Creative flight would trivialise parkour/race, so start grounded.
-        if (game.player.flying) game.player.toggleFly()
         game.player.hotbar = this._hotbarFor(map)
         game.player.select(0)
         game.ui.renderHotbar()
         game.ui.showObjective(map.objective, map.name)
+        game.ui.renderStatus()
         game.ui.flashMessage(`${map.name} — go!`)
         return true
     }
@@ -70,6 +70,7 @@ export class Minigames {
         this.state = null
         this.game.leaveVoidWorld()
         this.game.ui.hideObjective()
+        this.game.ui.renderStatus()
     }
 
     restart() {
