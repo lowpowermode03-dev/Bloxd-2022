@@ -60,8 +60,9 @@ const built = await page.evaluate(() => {
         if (ID[key]) g.noa.setBlock(ID[key], x0 - 3 + i * 2, y, z0 + 2)
     }
 
-    if (!g.player.flying) g.player.toggleFly()
     g.noa.entities.setPosition(g.noa.playerEntity, x0 + 0.5, y + 1.6, z0 - 1.5)
+    const body = g.noa.entities.getPhysics(g.noa.playerEntity).body
+    body.velocity[0] = body.velocity[1] = body.velocity[2] = 0
     g.noa.camera.heading = 0
     g.noa.camera.pitch = -0.12
     return { y, placed }

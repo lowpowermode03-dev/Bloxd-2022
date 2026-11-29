@@ -2,9 +2,9 @@
  * Player controls and block interaction.
  *
  * Bindings follow the archived client (W/A/S/D, shift = Run, LMB = Break,
- * RMB or E = Place, MMB or Q = Pick, space = Jump, ctrl/C = Crouch). Creative
- * extras: double-tap space or F to fly, 1-9 / scroll for the hotbar, Tab for
- * the inventory.
+ * RMB or E = Place, MMB or Q = Pick, Space = Jump, Ctrl/C = Crouch.
+ * Creative Classic supports flight; Survival adds health and fall damage.
+ * Hotbar slots are 1-9 / scroll, and Tab opens the block inventory.
  */
 
 import { BY_ID, ID, DEFAULT_HOTBAR } from './blocks.js'
@@ -12,10 +12,9 @@ import { BY_ID, ID, DEFAULT_HOTBAR } from './blocks.js'
 const WALK = 5.6
 const SPRINT = 8.8
 const CROUCH = 2.4
-const FLY = 12
 const REPEAT_DELAY = 220
 const REPEAT_RATE = 180
-// noa's defaults, restored whenever flight is off
+// noa's normal jump settings
 const JUMP_FORCE = 12
 const JUMP_IMPULSE = 10
 
@@ -31,6 +30,14 @@ export class Player {
         this.selected = this.store.selected || 0
         this.flying = false
         this._lastSpace = 0
+        this.maxHealth = 100
+        this.health = 100
+        this._fallSpeed = 0
+        this._wasGrounded = false
+        this._lastDamageAt = 0
+        this._healthRegenMs = 0
+        this._dead = false
+        this._respawnTimer = null
         this._holdTimer = null
         this._holdAction = null
         this._inWater = false
@@ -40,6 +47,100 @@ export class Player {
     }
 
     get heldId() { return this.hotbar[this.selected] || 0 }
+
+    get survivalActive() {
+        return this.game.opts.playStyle === 'survival' && !this.game.minigames?.running
+    }
+
+    get flightAllowed() {
+        return this.game.opts.playStyle !== 'survival' && !this.game.minigames?.running
+    }
+
+    setPlayStyle(style) {
+        clearTimeout(this._respawnTimer)
+        this._respawnTimer = null
+        this._dead = false
+        if (style === 'survival') {
+            if (this.stopFlying()) this.game.ui.flashMessage('Flight is only available in Creative Classic')
+            this.health = this.maxHealth
+            this._fallSpeed = 0
+        } else {
+            this.health = this.maxHealth
+        }
+        if (this.game.ui.inGame) this.game.pauseForMenu(this.game.ui.isMenuOpen())
+        this.game.ui.renderHealth(this.health, this.maxHealth)
+        if (this.game.net?.connected) {
+            this.game.net.send('playerLogIn', {
+                name: this.game.opts.playerName || 'Player',
+                cosmetic: this.game.opts.cosmetic,
+                gamemode: style,
+            })
+        }
+    }
+
+    takeDamage(amount, reason = 'Damage') {
+        if (!this.survivalActive || this._dead || !Number.isFinite(amount) || amount <= 0) return false
+        const damage = Math.max(1, Math.ceil(amount))
+        this.health = Math.max(0, this.health - damage)
+        this._lastDamageAt = performance.now()
+        this._healthRegenMs = 0
+        this.game.ui.renderHealth(this.health, this.maxHealth)
+        if (this.health <= 0) this._die()
+        else this.game.ui.flashMessage(`${reason}: -${damage} health`)
+        return true
+    }
+
+    heal(amount) {
+        if (!this.survivalActive || this._dead || !Number.isFinite(amount) || amount <= 0) return false
+        const before = this.health
+        this.health = Math.min(this.maxHealth, this.health + amount)
+        if (this.health !== before) this.game.ui.renderHealth(this.health, this.maxHealth)
+        return this.health !== before
+    }
+
+    _die() {
+        if (this._dead) return
+        this._dead = true
+        this._fallSpeed = 0
+        this.game.ui.flashMessage('You died — respawning...')
+        this.game.pauseForMenu(true)
+        this._respawnTimer = setTimeout(() => {
+            this._respawnTimer = null
+            this.game.teleportPlayer(this.game.worldgen.findSpawn())
+            this.health = this.maxHealth
+            this._dead = false
+            this._lastDamageAt = performance.now()
+            this.game.ui.renderHealth(this.health, this.maxHealth)
+            if (this.game.ui.inGame) this.game.pauseForMenu(this.game.ui.isMenuOpen())
+        }, 1400)
+    }
+
+    _tickSurvival(dt, body) {
+        if (!this.survivalActive || this._dead) {
+            this._fallSpeed = 0
+            this._wasGrounded = body.resting[1] < 0
+            this._healthRegenMs = 0
+            return
+        }
+
+        const grounded = body.resting[1] < 0
+        if (!grounded && body.velocity[1] < 0) {
+            this._fallSpeed = Math.max(this._fallSpeed, -body.velocity[1])
+        } else if (grounded && !this._wasGrounded) {
+            const impactSpeed = this._fallSpeed
+            this._fallSpeed = 0
+            if (impactSpeed > 14) this.takeDamage((impactSpeed - 12) * 3, 'Fall damage')
+        }
+        this._wasGrounded = grounded
+
+        if (this.health < this.maxHealth && performance.now() - this._lastDamageAt > 10_000) {
+            this._healthRegenMs += dt
+            if (this._healthRegenMs >= 3000) {
+                this._healthRegenMs -= 3000
+                this.heal(1)
+            }
+        }
+    }
 
     _bindInputs() {
         const noa = this.noa
@@ -57,6 +158,11 @@ export class Player {
 
         inputs.bind('fly', 'KeyF')
         inputs.down.on('fly', () => this.toggleFly())
+        inputs.down.on('jump', () => {
+            const now = performance.now()
+            if (now - this._lastSpace < 280) this.toggleFly()
+            this._lastSpace = now
+        })
 
         inputs.bind('debug', 'F3')
         inputs.down.on('debug', () => this.game.ui.toggleDebug())
@@ -85,12 +191,6 @@ export class Player {
         inputs.up.on('alt-fire', () => this._endHold())
         inputs.down.on('mid-fire', () => this.pickBlock())
 
-        // Double-tap space toggles flight
-        inputs.down.on('jump', () => {
-            const now = performance.now()
-            if (now - this._lastSpace < 280) this.toggleFly()
-            this._lastSpace = now
-        })
     }
 
     _startHold(action) {
@@ -194,13 +294,30 @@ export class Player {
         this.persist()
     }
 
+    stopFlying() {
+        if (!this.flying) return false
+        this.flying = false
+        const body = this.noa.entities.getPhysics(this.noa.playerEntity).body
+        body.gravityMultiplier = 2
+        body.velocity[1] = 0
+        this.game.ui.renderStatus()
+        return true
+    }
+
     toggleFly() {
+        if (!this.flightAllowed) {
+            this.game.ui.flashMessage(this.game.minigames?.running
+                ? 'Flight is disabled in minigames'
+                : 'Flight is only available in Creative Classic')
+            return false
+        }
         this.flying = !this.flying
         const body = this.noa.entities.getPhysics(this.noa.playerEntity).body
         body.gravityMultiplier = this.flying ? 0 : 2
         body.velocity[1] = 0
         this.game.ui.flashMessage(this.flying ? 'Flight enabled' : 'Flight disabled')
         this.game.ui.renderStatus()
+        return true
     }
 
     persist() {
@@ -219,6 +336,7 @@ export class Player {
             const move = ents.getMovement(eid)
             const inputs = noa.inputs.state
             const pos = ents.getPosition(eid)
+            this._tickSurvival(dt, body)
 
             // Scroll wheel cycles the hotbar.
             const scroll = noa.inputs.pointerState.scrolly
@@ -230,12 +348,9 @@ export class Player {
             const sprinting = !!inputs.sprint && !crouching
 
             if (this.flying) {
-                move.maxSpeed = sprinting ? FLY * 1.7 : FLY
+                move.maxSpeed = sprinting ? 20 : 12
                 move.moveForce = 90
                 move.airMoveMult = 1
-                // The movement system runs before this handler, so zeroing its
-                // jump strength is the reliable way to stop space from also
-                // triggering a normal jump while flying.
                 move.jumpForce = 0
                 move.jumpImpulse = 0
                 let vy = 0
@@ -243,6 +358,7 @@ export class Player {
                 if (crouching) vy -= 1
                 body.velocity[1] = vy * (sprinting ? 14 : 8)
                 body.gravityMultiplier = 0
+                body._markActive()
             } else {
                 move.maxSpeed = crouching ? CROUCH : sprinting ? SPRINT : WALK
                 move.moveForce = 30

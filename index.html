@@ -51,6 +51,12 @@
 
         <div id="netBadge" class="SmallTextLight hidden"></div>
 
+        <div id="healthHud" class="hidden" role="meter" aria-label="Health" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
+            <span class="HealthHeart" aria-hidden="true">♥</span>
+            <div class="HealthBar"><div id="healthBarFill"></div></div>
+            <span id="healthText">100 / 100</span>
+        </div>
+
         <div id="messageArea"></div>
         <div id="heldName" class="SmallTextBold"></div>
 
@@ -61,7 +67,8 @@
         <div id="controlsHint" class="SmallTextLight">
             <span><b>Tab</b> Blocks</span>
             <span><b>Esc</b> Menu</span>
-            <span><b>F</b> Fly</span>
+            <span><b>Space</b> Jump</span>
+            <span id="flyHint"><b>F</b> Fly (Creative)</span>
         </div>
     </div>
 
@@ -224,7 +231,7 @@
             <div class="TouchButton" id="touchBreak" title="Break block">MINE</div>
             <div class="TouchButton" id="touchPlace" title="Place block">PLACE</div>
             <div class="TouchButton TouchButtonWide" id="touchJump" title="Jump">JUMP</div>
-            <div class="TouchButton TouchButtonSmall" id="touchFly" title="Toggle flight">FLY</div>
+            <div class="TouchButton TouchButtonSmall" id="touchFly" title="Fly in Creative Classic">FLY</div>
             <div class="TouchButton TouchButtonSmall" id="touchView" title="Change perspective">VIEW</div>
             <div class="TouchButton TouchButtonSmall" id="touchInventory" title="Blocks">BAG</div>
         </div>

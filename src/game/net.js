@@ -11,11 +11,10 @@
  * numeric ids ("cannot go higher than 127 message ids"). Keeping the order means
  * the id mapping matches the original wire format.
  *
- * IMPORTANT: this is a client only. There is no server in this repo, and it does
- * not talk to official Bloxd.io servers -- those require Firebase auth and
- * session cookies, and the 2022 protocol no longer matches them. Point
- * `serverUrl` at a compatible Colyseus (or plain-WebSocket) server you run or
- * have permission to use.
+ * This transport is independent of Bloxd.io's private services. The repository
+ * includes its own compatible Colyseus Classic server under `server/`; plain
+ * WebSocket framing is also retained for other authorized services. Official
+ * Bloxd.io authentication and compatibility are out of scope.
  */
 
 import { Client } from 'colyseus.js'
@@ -130,7 +129,9 @@ export class BloxdNet extends Emitter {
         this.client = new Client(httpUrl)
         const room = await this.client.joinOrCreate(this.cfg.lobby || 'classic', {
             name: this.cfg.name,
+            lobby: this.cfg.lobby || 'classic',
             cosmetic: this.cfg.cosmetic,
+            gamemode: this.cfg.gamemode || 'creative',
             // The original passed its persistent cookie id here.
             id: this.cfg.playerId,
         })
@@ -159,7 +160,9 @@ export class BloxdNet extends Emitter {
         })
 
         // Announce ourselves the way the archived client did.
-        this.send('playerLogIn', { name: this.cfg.name, cosmetic: this.cfg.cosmetic })
+        this.send('playerLogIn', {
+            name: this.cfg.name, cosmetic: this.cfg.cosmetic, gamemode: this.cfg.gamemode || 'creative',
+        })
         this.send('updateMyCosmetic', this.cfg.cosmetic)
     }
 
@@ -178,7 +181,10 @@ export class BloxdNet extends Emitter {
                 type: p.type,
                 pose: p.pose,
                 gamemode: p.gamemode ?? p.playerGamemode,
-                cosmetic: p.cosmetic ? { head: p.cosmetic.head, body: p.cosmetic.body, legs: p.cosmetic.legs } : undefined,
+                flying: p.flying,
+                cosmetic: p.cosmetic
+                    ? { head: p.cosmetic.head, body: p.cosmetic.body, legs: p.cosmetic.legs }
+                    : (p.head || p.body || p.legs ? { head: p.head, body: p.body, legs: p.legs } : undefined),
             })
         }
         if (typeof container.forEach === 'function') container.forEach(each)
@@ -217,6 +223,7 @@ export class BloxdNet extends Emitter {
                 this.emit('joined', { sessionId: null, roomId: this.cfg.lobby })
                 this.send('playerLogIn', {
                     name: this.cfg.name, cosmetic: this.cfg.cosmetic, lobby: this.cfg.lobby,
+                    gamemode: this.cfg.gamemode || 'creative',
                 })
                 this.send('updateMyCosmetic', this.cfg.cosmetic)
                 resolve()
@@ -371,6 +378,7 @@ export class BloxdNet extends Emitter {
             type: p.type ?? prev.type,
             pose: p.pose ?? prev.pose,
             gamemode: p.gamemode ?? prev.gamemode,
+            flying: p.flying ?? prev.flying,
             cosmetic: p.cosmetic ?? prev.cosmetic,
             speed: p.speed ?? prev.speed ?? 0,
         }

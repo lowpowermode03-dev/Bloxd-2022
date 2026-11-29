@@ -9,3 +9,6 @@ inspiration/*/extracted/
 
 # headless-browser test output
 screenshots/
+
+# persistent game-server data is local runtime state
+server/data/

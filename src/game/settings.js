@@ -50,8 +50,8 @@ export const DEFAULTS = {
     // Touch controls: 'auto' | 'on' | 'off'
     touchControls: 'auto',
 
-    // Multiplayer (client only -- point this at a server you run)
-    serverUrl: '',
+    // Multiplayer (server is separately deployed; URL may be build-time prefilled)
+    serverUrl: import.meta.env?.VITE_GAME_SERVER_URL || '',
     lobbyName: 'classic',
     netTransport: 'colyseus',
     autoConnect: false,
@@ -59,6 +59,9 @@ export const DEFAULTS = {
 
     // Cosmetic slots, names recovered from the archived client
     cosmetic: { head: 'Bob', body: 'Bob', legs: 'Bob' },
+
+    // Play style: Survival enables health, fall damage, and respawn; Creative Classic may fly.
+    playStyle: 'creative',
 
     // Selected minigame ('' = infinite terrain world)
     gamemode: '',
@@ -96,7 +99,7 @@ export const BINDINGS = [
 export const EXTRA_BINDINGS = [
     { action: 'Change Perspective', display: ['F5'] },
     { action: 'Blocks / Inventory', display: ['Tab', 'I'] },
-    { action: 'Toggle Flight', display: ['F', 'double-tap Space'] },
+    { action: 'Fly (Creative Classic)', display: ['F', 'double-tap Space'] },
     { action: 'Hotbar Slot', display: ['1 - 9', 'Scroll'] },
     { action: 'Chat', display: ['T'] },
     { action: 'Player List', display: ['P'] },
@@ -117,6 +120,9 @@ export function loadOptions() {
     for (const k of Object.keys(DEFAULTS)) {
         if (stored[k] !== undefined && stored[k] !== null) cache[k] = stored[k]
     }
+    // A configured deployment endpoint remains the prefill when an older save
+    // contains the default empty value; any explicit saved endpoint wins.
+    if (!stored.serverUrl && DEFAULTS.serverUrl) cache.serverUrl = DEFAULTS.serverUrl
     // Merge rather than replace, so a partial saved cosmetic keeps its defaults.
     cache.cosmetic = { ...DEFAULTS.cosmetic, ...(stored.cosmetic || {}) }
     return cache

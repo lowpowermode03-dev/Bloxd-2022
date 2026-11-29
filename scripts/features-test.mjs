@@ -3,9 +3,9 @@
  * skins, three camera perspectives, nipplejs touch controls, minigame arenas,
  * endless world generation, and the multiplayer client.
  *
- * The multiplayer section injects a FAKE WebSocket inside the page. There is no
- * server anywhere in this repo -- the fake stands in for one so the client's
- * protocol handling, remote avatars and chat can be verified.
+ * The client-behavior multiplayer section injects a FAKE WebSocket so the
+ * protocol handling, remote avatars and chat UI can be exercised deterministically.
+ * Real server/client integration is covered separately by npm run test:server.
  *
  *   node scripts/features-test.mjs [url]
  */
@@ -42,6 +42,38 @@ await page.click('#playButton')
 await page.waitForFunction(() => window.bloxd.game?.noa.world.playerChunkLoaded, null, { timeout: 90000 })
 await page.waitForTimeout(6000)
 check('game booted', await page.evaluate(() => !!window.bloxd.game))
+
+console.log('\n== survival health ==')
+const survivalHud = await page.evaluate(() => {
+    const game = window.bloxd.game
+    game.opts.playStyle = 'survival'
+    game.ui.renderStatus()
+    game.player.takeDamage(25, 'Test damage')
+    game.player._wasGrounded = false
+    game.player._tickSurvival(16, { resting: [0, 0, 0], velocity: [0, -18, 0] })
+    game.player._tickSurvival(16, { resting: [0, -1, 0], velocity: [0, 0, 0] })
+    const hud = document.getElementById('healthHud')
+    const result = {
+        visible: !hud.classList.contains('hidden'),
+        text: document.getElementById('healthText').textContent,
+        fill: document.getElementById('healthBarFill').style.width,
+        health: game.player.health,
+        survivalBlocksFlight: !game.player.flightAllowed && game.player.toggleFly() === false &&
+            document.getElementById('flyHint').classList.contains('hidden') &&
+            document.getElementById('touchFly').classList.contains('hidden'),
+    }
+    game.opts.playStyle = 'creative'
+    game.ui.renderStatus()
+    result.creativeAllowsFlight = game.player.flightAllowed && !document.getElementById('flyHint').classList.contains('hidden')
+    result.flightToggles = game.player.toggleFly() && game.player.flying && game.player.toggleFly() && !game.player.flying
+    return result
+})
+check('Survival displays health HUD', survivalHud.visible)
+check('damage and hard falls reduce health', survivalHud.health === 57 && survivalHud.text === '57 / 100')
+check('health bar reflects current health', survivalHud.fill === '57%')
+check('Survival blocks flight', survivalHud.survivalBlocksFlight)
+check('Creative Classic allows flight', survivalHud.creativeAllowsFlight)
+check('Creative flight toggles on and off', survivalHud.flightToggles)
 
 /* ------------------------------------------------------------------ skins */
 
@@ -168,8 +200,11 @@ for (const expected of ['third', 'second', 'first']) {
 const groundPos = await page.evaluate(() => {
     const g = window.bloxd.game
     const p = g.playerPos().slice()
-    if (!g.player.flying) g.player.toggleFly()
     g.teleportPlayer([p[0], p[1] + 26, p[2]])
+    // Freeze physics only for this screenshot fixture; no flight control exists.
+    const body = g.noa.entities.getPhysics(g.noa.playerEntity).body
+    body.gravityMultiplier = 0
+    body.velocity[0] = body.velocity[1] = body.velocity[2] = 0
     g.noa.camera.pitch = 0.2
     return p
 })
@@ -191,7 +226,7 @@ await page.evaluate((p) => {
     g.view.set('first')
     g.noa.camera.pitch = 0
     g.teleportPlayer(p)
-    if (g.player.flying) g.player.toggleFly()
+    g.noa.entities.getPhysics(g.noa.playerEntity).body.gravityMultiplier = 2
 }, groundPos)
 await page.waitForTimeout(900)
 
@@ -207,14 +242,16 @@ const touch = await page.evaluate(() => ({
     enabled: window.bloxd.game.touch.enabled,
     layerVisible: !document.getElementById('touchLayer').classList.contains('hidden'),
     bodyClass: document.body.classList.contains('TouchMode'),
-    buttons: document.querySelectorAll('#touchButtons .TouchButton').length,
+    buttons: document.querySelectorAll('#touchButtons .TouchButton:not(.hidden)').length,
+    flyAvailable: !document.getElementById('touchFly').classList.contains('hidden'),
     hasManager: !!window.bloxd.game.touch.manager,
 }))
 console.log(' ', JSON.stringify(touch))
 check('touch enabled', touch.enabled)
 check('touch layer visible', touch.layerVisible)
 check('TouchMode body class', touch.bodyClass)
-check('6 touch buttons', touch.buttons === 6)
+check('6 touch buttons in Creative Classic', touch.buttons === 6)
+check('touch flight control visible in Creative Classic', touch.flyAvailable)
 check('nipplejs manager created', touch.hasManager)
 
 // Drag on the move zone: nipplejs should create a nipple and drive movement.
@@ -325,6 +362,7 @@ const parkour = await page.evaluate(() => {
         groundBlock: g.noa.world.getBlockID(Math.floor(pos[0]), Math.floor(pos[1]) - 1, Math.floor(pos[2])),
         farBlock: g.noa.world.getBlockID(400, 44, 400),
         objectiveShown: !document.getElementById('objectiveBox').classList.contains('hidden'),
+        flightDisabled: !g.player.flightAllowed && document.getElementById('flyHint').classList.contains('hidden'),
         objective: document.getElementById('objectiveTitle').textContent,
         chunks: g.noa.world._chunksKnown.arr.length,
     }
@@ -336,6 +374,7 @@ check('player at arena spawn', Math.abs(parkour.pos[0] - parkour.spawn[0]) < 3)
 check('arena floor exists under spawn', parkour.groundBlock !== 0)
 check('void world is empty away from arena', parkour.farBlock === 0)
 check('objective HUD shown', parkour.objectiveShown && parkour.objective.length > 0)
+check('flight disabled in minigames', parkour.flightDisabled)
 const classicDuringArena = await page.evaluate((key) => {
     const g = window.bloxd.game
     const saved = JSON.parse(localStorage.getItem('bloxd2022.world.world1') || 'null')
@@ -432,12 +471,14 @@ const back = await page.evaluate((key) => {
         classicEditInMemory: g.store.edits.has(key),
         classicEditPersisted: (JSON.parse(localStorage.getItem('bloxd2022.world.world1') || 'null')?.edits || []).some(([k]) => k === key),
         objectiveHidden: document.getElementById('objectiveBox').classList.contains('hidden'),
+        flightAvailable: g.player.flightAllowed && !document.getElementById('flyHint').classList.contains('hidden'),
     }
 }, classicSaveKey)
 console.log(' ', JSON.stringify(back))
 check('returned to terrain world', back.voidMode === false && back.running === false)
 check('terrain regenerated', back.ground !== 0)
 check('objective HUD hidden', back.objectiveHidden)
+check('Creative Classic flight returns after minigames', back.flightAvailable)
 
 /* --------------------------------------------------------- infinite world */
 
