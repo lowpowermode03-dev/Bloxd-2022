@@ -71,12 +71,18 @@ export class WorldStore {
     }
 
     scheduleSave() {
-        if (this._timer) return
+        if (this._persistenceSuspended || this._timer) return
         this._timer = setTimeout(() => { this._timer = null; this.save() }, 1200)
     }
 
+    /** Temporarily prevent a non-persistent mode from overwriting this save. */
+    suspendPersistence(suspend = true) {
+        this._persistenceSuspended = !!suspend
+        if (!this._persistenceSuspended && this._dirty) this.save()
+    }
+
     save() {
-        if (!this._dirty) return
+        if (!this._dirty || this._persistenceSuspended) return
         this._dirty = false
         try {
             localStorage.setItem(this.key, JSON.stringify({

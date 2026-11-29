@@ -4,8 +4,8 @@ dist/
 *.log
 .DS_Store
 
-# unzipped copy of the archived site (derived from the tracked .zip)
-archive/
+# extracted 2022 archived reference site (do not bundle as runtime content)
+inspiration/bloxdhop-2022/extracted/
 
 # headless-browser test output
 screenshots/

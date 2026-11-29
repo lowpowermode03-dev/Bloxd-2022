@@ -6,7 +6,8 @@
  *
  * Those are the same paths and file names the archived client used for its
  * `.AvailableGameImg` tiles and rotating `Background` screenshots. The one
- * image that survives from the archive itself is parkour/big-house-snip.jpg.
+ * image that survives from the archive itself is parkour/big-house-snip.jpg
+ * (reference copy: inspiration/bloxdhop-2022/extracted/).
  *
  *   node scripts/landing-shots.mjs [url]
  */
