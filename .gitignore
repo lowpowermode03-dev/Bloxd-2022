@@ -5,7 +5,7 @@ dist/
 .DS_Store
 
 # extracted 2022 archived reference site (do not bundle as runtime content)
-inspiration/bloxdhop-2022/extracted/
+inspiration/*/extracted/
 
 # headless-browser test output
 screenshots/

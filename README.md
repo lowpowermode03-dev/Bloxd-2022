@@ -13,8 +13,8 @@ archive is kept isolated as research material and is not a runtime dependency.
 The working baseline, verified feature boundaries, asset/reference inventory,
 known risks and staged roadmap are documented in
 [`docs/PROJECT-FUTURE-ARCHITECTURE-AUDIT.md`](docs/PROJECT-FUTURE-ARCHITECTURE-AUDIT.md).
-The archived site ZIP and extracted copy live under `inspiration/bloxdhop-2022/`;
-they are research material, not application code.
+The offline site references live under `inspiration/bloxdhop-2022/` and
+`inspiration/bloxd-io/`; they are research material, not application code.
 
 ## Run it
 
